@@ -75,7 +75,13 @@
       background: #1d4ed8;
     }
 
-    /* Scanning Hint Overlay (shows after clicking Start) */
+    #start-btn:disabled {
+      background: #64748b;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Scanning Hint Overlay (shows after camera starts) */
     #scan-overlay {
       position: fixed;
       bottom: 24px;
@@ -154,27 +160,48 @@
     const targetEntity = document.getElementById('target-entity');
     const arVideo = document.getElementById('ar-video');
 
-    startBtn.addEventListener('click', () => {
-      // Hide splash screen
-      splashScreen.classList.add('hidden');
-      setTimeout(() => {
-        splashScreen.style.display = 'none';
-      }, 400);
+    startBtn.addEventListener('click', async () => {
+      startBtn.disabled = true;
+      startBtn.textContent = 'Starting...';
 
-      // Show scanning instruction
-      scanOverlay.classList.add('visible');
+      try {
+        // 1. Check browser support & explicitly trigger camera permission first
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Camera API not available. Make sure you are using HTTPS.');
+        }
 
-      // Unlock video playback on mobile browsers
-      arVideo.play().then(() => {
-        arVideo.pause();
-        arVideo.currentTime = 0;
-        arVideo.muted = false;
-      }).catch(() => {});
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' }
+        });
+        // Release the test stream immediately so MindAR can claim the camera
+        stream.getTracks().forEach(track => track.stop());
 
-      // Start MindAR camera & tracking
-      const arSystem = sceneEl.systems['mindar-image-system'];
-      if (arSystem) {
-        arSystem.start();
+        // 2. Unlock video playback on mobile browsers
+        arVideo.play().then(() => {
+          arVideo.pause();
+          arVideo.currentTime = 0;
+          arVideo.muted = false;
+        }).catch(() => {});
+
+        // 3. Ensure MindAR system is ready, then start it
+        const arSystem = sceneEl.systems['mindar-image-system'];
+        if (!arSystem) {
+          throw new Error('MindAR system not loaded yet. Wait a second and try again.');
+        }
+
+        await arSystem.start();
+
+        // 4. Only hide splash screen & show scanning overlay AFTER camera starts
+        splashScreen.classList.add('hidden');
+        setTimeout(() => {
+          splashScreen.style.display = 'none';
+        }, 400);
+        scanOverlay.classList.add('visible');
+
+      } catch (err) {
+        alert('Camera error: ' + err.message);
+        startBtn.disabled = false;
+        startBtn.textContent = 'Start AR';
       }
     });
 
@@ -193,5 +220,4 @@
 
 </body>
 </html>
-
 
