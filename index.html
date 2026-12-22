@@ -3,221 +3,538 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Web AR Experience</title>
+  <title>Department of Mathematics | Andhra University WebAR</title>
 
   <!-- A-Frame & MindAR -->
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
   <style>
+    :root {
+      --bg-dark: #070b14;
+      --card-bg: rgba(15, 23, 42, 0.72);
+      --card-border: rgba(148, 163, 184, 0.18);
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.45);
+      --gold: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --error: #fca5a5;
+      --success: #86efac;
+    }
+
     * {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
-      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
       width: 100%;
-      height: 100dvh;
+      height: 100%;
       overflow: hidden;
-      font-family: system-ui, -apple-system, sans-serif;
-      background-color: #000;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
     }
 
-    /* Splash Screen with 16:9 Background Fix */
-    #splash-screen {
+    /* Keep A-Frame and MindAR layers transparent so the camera feed is visible */
+    a-scene,
+    .a-canvas,
+    .mindar-ui-overlay {
+      background: transparent !important;
+      background-color: transparent !important;
+    }
+
+    video {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      object-fit: cover !important;
+      z-index: 1 !important;
+    }
+
+    .a-canvas {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 2 !important;
+    }
+
+    .a-enter-vr {
+      display: none !important;
+    }
+
+    /* Start Screen Overlay */
+    #start-overlay {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100dvh;
-      background-color: #000;
-      background-image: url('background.png');
-      background-position: center;
-      background-repeat: no-repeat;
-      background-size: contain;
+      z-index: 100;
       display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
       align-items: center;
-      padding-bottom: 10dvh;
-      z-index: 1000;
-      transition: opacity 0.4s ease;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.22), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.14), transparent 45%),
+        linear-gradient(160deg, #0b1120 0%, #070b14 100%);
+      transition: opacity 0.35s ease;
     }
 
-    /* Use cover on landscape screens so it fills edge-to-edge */
-    @media (orientation: landscape) {
-      #splash-screen {
-        background-size: cover;
-      }
-    }
-
-    #splash-screen.hidden {
-      opacity: 0;
+    /* Subtle floating math symbols background */
+    .math-bg {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
       pointer-events: none;
+      user-select: none;
+      opacity: 0.07;
+      font-family: 'Space Grotesk', serif;
+      font-size: 2.2rem;
+      color: #e2e8f0;
     }
 
-    /* Start Button */
-    #start-btn {
-      padding: 14px 36px;
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: #fff;
-      background: #2563eb;
-      border: none;
-      border-radius: 999px;
-      cursor: pointer;
-      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.45);
-      transition: transform 0.15s ease, background 0.2s ease;
+    .math-bg span {
+      position: absolute;
+      animation: float 10s ease-in-out infinite;
     }
 
-    #start-btn:active {
-      transform: scale(0.96);
-      background: #1d4ed8;
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-16px) rotate(6deg); }
     }
 
-    #start-btn:disabled {
-      background: #64748b;
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-
-    /* Scanning Hint Overlay (shows after camera starts) */
-    #scan-overlay {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 10px 20px;
-      background: rgba(0, 0, 0, 0.65);
-      color: #fff;
-      font-size: 0.9rem;
-      border-radius: 999px;
-      z-index: 500;
-      display: none;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-
-    #scan-overlay.visible {
-      display: block;
-    }
-
-    /* Keep A-Frame scene full screen behind overlays */
-    a-scene {
+    /* Glassmorphic Card */
+    .card {
+      position: relative;
+      z-index: 2;
       width: 100%;
-      height: 100dvh;
+      max-width: 390px;
+      padding: 32px 24px 26px;
+      text-align: center;
+      background: var(--card-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      margin-bottom: 16px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #bfdbfe;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 999px;
+    }
+
+    .icon-ring {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 18px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Grotesk', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      box-shadow: 0 10px 28px var(--accent-glow);
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--gold);
+      margin-bottom: 14px;
+    }
+
+    .description {
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    #start-ar-btn {
+      width: 100%;
+      padding: 15px 24px;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 24px var(--accent-glow);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    #start-ar-btn:hover:not(:disabled) {
+      box-shadow: 0 14px 30px rgba(59, 130, 246, 0.55);
+    }
+
+    #start-ar-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    #start-ar-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
+    #status-msg {
+      margin-top: 16px;
+      min-height: 1.3em;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: #93c5fd;
+    }
+
+    #status-msg.error {
+      color: var(--error);
+    }
+
+    .tips {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: #64748b;
+    }
+
+    /* Active AR HUD Overlay */
+    #ar-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px 24px;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .status-dot.detected {
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+
+    #close-ar-btn {
+      pointer-events: auto;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(15, 23, 42, 0.75);
+      color: #f8fafc;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+    }
+
+    .hud-bottom {
+      align-self: center;
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-size: 0.84rem;
+      text-align: center;
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Spinner inside button */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
   </style>
 </head>
 <body>
 
-  <!-- Splash Screen -->
-  <div id="splash-screen">
-    <button id="start-btn">Start AR</button>
+  <!-- Start Screen -->
+  <div id="start-overlay">
+    <div class="math-bg" aria-hidden="true">
+      <span style="top: 10%; left: 12%;">∑</span>
+      <span style="top: 18%; right: 14%; animation-delay: -2s;">π</span>
+      <span style="top: 48%; left: 6%; animation-delay: -4s;">∫</span>
+      <span style="top: 62%; right: 9%; animation-delay: -1s;">∞</span>
+      <span style="bottom: 14%; left: 18%; animation-delay: -3s;">Δ</span>
+      <span style="bottom: 12%; right: 20%; animation-delay: -5s;">λ</span>
+    </div>
+
+    <div class="card">
+      <div class="badge">WebAR Experience</div>
+      <div class="icon-ring">∑</div>
+      <h1>Department of Mathematics</h1>
+      <div class="subtitle">Andhra University</div>
+      <p class="description">
+        Allow camera access and point your device at the target poster to launch the interactive 3D mathematical experience.
+      </p>
+
+      <button id="start-ar-btn" type="button">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="btn-text">Start AR Camera</span>
+      </button>
+
+      <div id="status-msg" role="status" aria-live="polite"></div>
+
+      <div class="tips">
+        <span>📷 Camera Required</span>
+        <span>🔒 HTTPS Secure</span>
+        <span>✨ Marker Tracking</span>
+      </div>
+    </div>
   </div>
 
-  <!-- Scanning Prompt -->
-  <div id="scan-overlay">Point camera at target image</div>
+  <!-- Active AR HUD -->
+  <div id="ar-hud">
+    <div class="hud-top">
+      <div class="hud-pill">
+        <span class="status-dot" id="target-dot"></span>
+        <span id="target-status">Scanning for poster...</span>
+      </div>
+      <button id="close-ar-btn" type="button">Exit AR</button>
+    </div>
+    <div class="hud-bottom" id="hud-hint">
+      Point your camera steadily at the Department of Mathematics poster.
+    </div>
+  </div>
 
-  <!-- MindAR + A-Frame Scene -->
+  <!-- AR Scene -->
   <a-scene
-    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false;"
+    id="ar-scene"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: yes;"
     color-space="sRGB"
-    renderer="colorManagement: true, physicallyCorrectLights"
+    renderer="colorManagement: true, physicallyCorrectLights: true, alpha: true, antialias: true"
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false"
   >
-    <a-assets>
-      <video
-        id="ar-video"
-        src="./video.mp4"
-        preload="auto"
-        loop
-        crossorigin="anonymous"
-        playsinline
-        webkit-playsinline
-        muted
-      ></video>
-    </a-assets>
-
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-    <a-entity mindar-image-target="targetIndex: 0" id="target-entity">
-      <a-video
-        src="#ar-video"
-        width="1"
-        height="0.5625"
-        position="0 0 0"
-      ></a-video>
+    <!-- Target 0: Displayed when the poster is detected -->
+    <a-entity id="ar-target" mindar-image-target="targetIndex: 0">
+      <a-box
+        position="0 0.25 0"
+        scale="0.38 0.38 0.38"
+        color="#3b82f6"
+        animation="property: rotation; to: 0 360 0; loop: true; dur: 4500; easing: linear"
+      ></a-box>
+      <a-text
+        value="Dept. of Mathematics"
+        align="center"
+        position="0 0.65 0"
+        scale="0.72 0.72 0.72"
+        color="#ffffff"
+      ></a-text>
     </a-entity>
   </a-scene>
 
   <script>
-    const startBtn = document.getElementById('start-btn');
-    const splashScreen = document.getElementById('splash-screen');
-    const scanOverlay = document.getElementById('scan-overlay');
-    const sceneEl = document.querySelector('a-scene');
-    const targetEntity = document.getElementById('target-entity');
-    const arVideo = document.getElementById('ar-video');
+    const startBtn = document.getElementById('start-ar-btn');
+    const btnText = document.getElementById('btn-text');
+    const overlay = document.getElementById('start-overlay');
+    const arHud = document.getElementById('ar-hud');
+    const closeArBtn = document.getElementById('close-ar-btn');
+    const statusMsg = document.getElementById('status-msg');
+    const sceneEl = document.getElementById('ar-scene');
+    const arTarget = document.getElementById('ar-target');
+    const targetDot = document.getElementById('target-dot');
+    const targetStatus = document.getElementById('target-status');
+    const hudHint = document.getElementById('hud-hint');
+
+    function setStatus(message, isError = false) {
+      statusMsg.textContent = message;
+      statusMsg.classList.toggle('error', isError);
+    }
+
+    function setLoading(isLoading, label = 'Start AR Camera') {
+      startBtn.disabled = isLoading;
+      startBtn.classList.toggle('loading', isLoading);
+      btnText.textContent = label;
+    }
+
+    function waitForSceneLoad() {
+      return new Promise((resolve) => {
+        if (sceneEl.hasLoaded) {
+          resolve();
+        } else {
+          sceneEl.addEventListener('loaded', resolve, { once: true });
+        }
+      });
+    }
 
     startBtn.addEventListener('click', async () => {
-      startBtn.disabled = true;
-      startBtn.textContent = 'Starting...';
+      setLoading(true, 'Requesting Camera...');
+      setStatus('Waiting for browser camera permission...');
 
       try {
-        // 1. Check browser support & explicitly trigger camera permission first
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('Camera API not available. Make sure you are using HTTPS.');
+          throw new Error('Camera API unavailable. Please open this page over HTTPS.');
         }
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' }
+        // Directly prompt for camera permission on user gesture
+        const tempStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
         });
-        // Release the test stream immediately so MindAR can claim the camera
-        stream.getTracks().forEach(track => track.stop());
 
-        // 2. Unlock video playback on mobile browsers
-        arVideo.play().then(() => {
-          arVideo.pause();
-          arVideo.currentTime = 0;
-          arVideo.muted = false;
-        }).catch(() => {});
+        // Release temporary stream so MindAR can attach cleanly
+        tempStream.getTracks().forEach((track) => track.stop());
 
-        // 3. Ensure MindAR system is ready, then start it
+        setLoading(true, 'Launching AR...');
+        setStatus('Initializing camera feed...');
+
+        await waitForSceneLoad();
+
         const arSystem = sceneEl.systems['mindar-image-system'];
         if (!arSystem) {
-          throw new Error('MindAR system not loaded yet. Wait a second and try again.');
+          throw new Error('MindAR system failed to initialize.');
         }
 
         await arSystem.start();
 
-        // 4. Only hide splash screen & show scanning overlay AFTER camera starts
-        splashScreen.classList.add('hidden');
+        // Make page transparent so live video renders cleanly underneath
+        document.body.style.background = 'transparent';
+        document.documentElement.style.background = 'transparent';
+        overlay.style.opacity = '0';
         setTimeout(() => {
-          splashScreen.style.display = 'none';
-        }, 400);
-        scanOverlay.classList.add('visible');
-
+          overlay.style.display = 'none';
+          arHud.style.display = 'flex';
+        }, 300);
       } catch (err) {
-        alert('Camera error: ' + err.message);
-        startBtn.disabled = false;
-        startBtn.textContent = 'Start AR';
+        console.error('AR start error:', err);
+        setLoading(false, 'Start AR Camera');
+
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          setStatus('Camera permission blocked. Enable camera access in browser site settings and tap again.', true);
+        } else if (err.name === 'NotFoundError') {
+          setStatus('No camera found on this device.', true);
+        } else if (err.name === 'NotReadableError') {
+          setStatus('Camera is busy in another app or browser tab.', true);
+        } else {
+          setStatus(`Could not start AR: ${err.message || err.name}`, true);
+        }
       }
     });
 
-    // Play video when target image is detected
-    targetEntity.addEventListener('targetFound', () => {
-      scanOverlay.classList.remove('visible');
-      arVideo.play().catch(() => {});
+    closeArBtn.addEventListener('click', () => {
+      const arSystem = sceneEl.systems['mindar-image-system'];
+      if (arSystem && typeof arSystem.stop === 'function') {
+        arSystem.stop();
+      }
+      arHud.style.display = 'none';
+      overlay.style.display = 'flex';
+      overlay.style.opacity = '1';
+      document.body.style.background = '#070b14';
+      setLoading(false, 'Start AR Camera');
+      setStatus('');
     });
 
-    // Pause video when target image is lost
-    targetEntity.addEventListener('targetLost', () => {
-      scanOverlay.classList.add('visible');
-      arVideo.pause();
+    // Live target tracking status updates
+    arTarget.addEventListener('targetFound', () => {
+      targetDot.classList.add('detected');
+      targetStatus.textContent = 'Target Detected';
+      hudHint.textContent = 'Keep your device steady to view the 3D AR model.';
+    });
+
+    arTarget.addEventListener('targetLost', () => {
+      targetDot.classList.remove('detected');
+      targetStatus.textContent = 'Scanning for poster...';
+      hudHint.textContent = 'Point your camera steadily at the Department of Mathematics poster.';
+    });
+
+    sceneEl.addEventListener('arError', (event) => {
+      console.error('MindAR error:', event);
+      arHud.style.display = 'none';
+      overlay.style.display = 'flex';
+      overlay.style.opacity = '1';
+      setLoading(false, 'Start AR Camera');
+      setStatus('AR camera error. Make sure targets.mind is in the same folder and camera access is allowed.', true);
     });
   </script>
-
 </body>
 </html>
-
