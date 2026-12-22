@@ -52,7 +52,7 @@
       background-color: transparent !important;
     }
 
-    /* IMPORTANT: Only apply fullscreen positioning to MindAR's camera video, not the AR asset video */
+    /* Only apply fullscreen positioning to MindAR's camera video, not the AR asset video */
     body > video {
       position: fixed !important;
       top: 0 !important;
@@ -398,7 +398,7 @@
   <!-- AR Scene -->
   <a-scene
     id="ar-scene"
-    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: yes;"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no;"
     color-space="sRGB"
     renderer="colorManagement: true, physicallyCorrectLights: true, alpha: true, antialias: true"
     vr-mode-ui="enabled: false"
@@ -406,10 +406,9 @@
   >
     <!-- Video Asset -->
     <a-assets>
-      <!-- Make sure video.mp4 matches your exact filename in GitHub -->
       <video
         id="ar-video"
-        src="./video.mp4"
+        src="./Vido.com"
         preload="auto"
         loop
         muted
@@ -423,13 +422,14 @@
 
     <!-- Target 0: Play video directly on the poster -->
     <a-entity id="ar-target" mindar-image-target="targetIndex: 0">
-      <!-- Adjust width/height to match your video ratio (1 x 0.5625 is 16:9 landscape; swap to 0.5625 x 1 for portrait) -->
       <a-video
+        id="ar-video-plane"
         src="#ar-video"
         position="0 0 0"
         rotation="0 0 0"
         width="1"
         height="0.5625"
+        visible="false"
       ></a-video>
     </a-entity>
   </a-scene>
@@ -445,6 +445,7 @@
     const sceneEl = document.getElementById('ar-scene');
     const arTarget = document.getElementById('ar-target');
     const arVideo = document.getElementById('ar-video');
+    const arVideoPlane = document.getElementById('ar-video-plane');
     const targetDot = document.getElementById('target-dot');
     const targetStatus = document.getElementById('target-status');
     const hudHint = document.getElementById('hud-hint');
@@ -470,6 +471,15 @@
       });
     }
 
+    // Automatically match the AR video plane to the video's actual aspect ratio
+    arVideo.addEventListener('loadedmetadata', () => {
+      if (arVideo.videoWidth > 0 && arVideo.videoHeight > 0) {
+        const ratio = arVideo.videoHeight / arVideo.videoWidth;
+        arVideoPlane.setAttribute('width', '1');
+        arVideoPlane.setAttribute('height', ratio.toFixed(4));
+      }
+    });
+
     startBtn.addEventListener('click', async () => {
       setLoading(true, 'Requesting Camera...');
       setStatus('Waiting for browser camera permission...');
@@ -491,8 +501,16 @@
         setLoading(true, 'Launching AR...');
         setStatus('Initializing camera feed...');
 
-        // Warm up video element on user gesture for smooth mobile playback
+        // Unlock video playback on iOS/Android under the user gesture
+        arVideo.muted = true;
         arVideo.load();
+        try {
+          await arVideo.play();
+          arVideo.pause();
+          arVideo.currentTime = 0;
+        } catch (e) {
+          console.warn('Video unlock skipped:', e);
+        }
 
         await waitForSceneLoad();
 
@@ -539,6 +557,7 @@
     closeArBtn.addEventListener('click', () => {
       arVideo.pause();
       arVideo.currentTime = 0;
+      arVideoPlane.setAttribute('visible', 'false');
 
       const arSystem = sceneEl.systems['mindar-image-system'];
       if (arSystem && typeof arSystem.stop === 'function') {
@@ -548,6 +567,7 @@
       overlay.style.display = 'flex';
       overlay.style.opacity = '1';
       document.body.style.background = '#070b14';
+      document.documentElement.style.background = '#070b14';
       setLoading(false, 'Start AR Camera');
       setStatus('');
     });
@@ -557,6 +577,7 @@
       targetDot.classList.add('detected');
       targetStatus.textContent = 'Target Detected';
       hudHint.textContent = 'Playing AR video. Keep your device steady.';
+      arVideoPlane.setAttribute('visible', 'true');
       arVideo.play().catch((err) => console.warn('Autoplay failed:', err));
     });
 
@@ -564,15 +585,19 @@
       targetDot.classList.remove('detected');
       targetStatus.textContent = 'Scanning for poster...';
       hudHint.textContent = 'Point your camera steadily at the Department of Mathematics poster.';
+      arVideoPlane.setAttribute('visible', 'false');
       arVideo.pause();
     });
 
     sceneEl.addEventListener('arError', (event) => {
       console.error('MindAR error:', event);
       arVideo.pause();
+      arVideoPlane.setAttribute('visible', 'false');
       arHud.style.display = 'none';
       overlay.style.display = 'flex';
       overlay.style.opacity = '1';
+      document.body.style.background = '#070b14';
+      document.documentElement.style.background = '#070b14';
       setLoading(false, 'Start AR Camera');
       setStatus('AR camera error. Make sure targets.mind is in the same folder and camera access is allowed.', true);
     });
