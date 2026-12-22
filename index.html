@@ -2,604 +2,262 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Department of Mathematics | Andhra University WebAR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Department of Mathematics - WebAR Experience</title>
 
-  <!-- A-Frame & MindAR -->
+  <!-- A-Frame 1.5.0 & MindAR 1.2.5 -->
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-
   <style>
-    :root {
-      --bg-dark: #070b14;
-      --card-bg: rgba(15, 23, 42, 0.72);
-      --card-border: rgba(148, 163, 184, 0.18);
-      --accent: #3b82f6;
-      --accent-glow: rgba(59, 130, 246, 0.45);
-      --gold: #f59e0b;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --error: #fca5a5;
-      --success: #86efac;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: var(--bg-dark);
-      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0b132b;
     }
 
-    /* Keep A-Frame and MindAR layers transparent so the camera feed is visible */
-    a-scene,
-    .a-canvas,
-    .mindar-ui-overlay {
-      background: transparent !important;
-      background-color: transparent !important;
-    }
-
-    /* Only apply fullscreen positioning to MindAR's camera video, not the AR asset video */
-    body > video {
-      position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
-      width: 100vw !important;
-      height: 100vh !important;
-      object-fit: cover !important;
-      z-index: 1 !important;
-    }
-
-    .a-canvas {
-      position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
-      width: 100vw !important;
-      height: 100vh !important;
-      z-index: 2 !important;
-    }
-
-    .a-enter-vr {
-      display: none !important;
-    }
-
-    /* Start Screen Overlay */
-    #start-overlay {
+    /* Start Overlay */
+    #start-screen {
       position: fixed;
       inset: 0;
-      z-index: 100;
+      z-index: 9999;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background:
-        radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.22), transparent 45%),
-        radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.14), transparent 45%),
-        linear-gradient(160deg, #0b1120 0%, #070b14 100%);
-      transition: opacity 0.35s ease;
-    }
-
-    /* Subtle floating math symbols background */
-    .math-bg {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      pointer-events: none;
-      user-select: none;
-      opacity: 0.07;
-      font-family: 'Space Grotesk', serif;
-      font-size: 2.2rem;
-      color: #e2e8f0;
-    }
-
-    .math-bg span {
-      position: absolute;
-      animation: float 10s ease-in-out infinite;
-    }
-
-    @keyframes float {
-      0%, 100% { transform: translateY(0) rotate(0deg); }
-      50% { transform: translateY(-16px) rotate(6deg); }
-    }
-
-    /* Glassmorphic Card */
-    .card {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: 390px;
-      padding: 32px 24px 26px;
       text-align: center;
-      background: var(--card-bg);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--card-border);
-      border-radius: 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      margin-bottom: 16px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #bfdbfe;
-      background: rgba(59, 130, 246, 0.14);
-      border: 1px solid rgba(59, 130, 246, 0.35);
-      border-radius: 999px;
-    }
-
-    .icon-ring {
-      width: 68px;
-      height: 68px;
-      margin: 0 auto 18px;
-      border-radius: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Space Grotesk', serif;
-      font-size: 2rem;
-      font-weight: 700;
+      padding: 24px;
       color: #ffffff;
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      box-shadow: 0 10px 28px var(--accent-glow);
+      background:
+        linear-gradient(rgba(11, 19, 43, 0.72), rgba(11, 19, 43, 0.85)),
+        url('./background.png') center / cover no-repeat;
     }
 
-    h1 {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 1.55rem;
-      font-weight: 700;
-      line-height: 1.2;
-      letter-spacing: -0.02em;
-      margin-bottom: 6px;
+    #start-screen h1 {
+      font-size: 1.6rem;
+      margin-bottom: 10px;
+      letter-spacing: 0.4px;
     }
 
-    .subtitle {
-      font-size: 0.88rem;
-      font-weight: 500;
-      color: var(--gold);
-      margin-bottom: 14px;
-    }
-
-    .description {
-      font-size: 0.92rem;
-      line-height: 1.55;
-      color: var(--text-muted);
+    #start-screen p {
+      font-size: 0.95rem;
+      max-width: 340px;
       margin-bottom: 24px;
+      opacity: 0.9;
+      line-height: 1.45;
     }
 
-    #start-ar-btn {
-      width: 100%;
-      padding: 15px 24px;
+    #start-btn {
+      padding: 14px 30px;
       font-size: 1rem;
       font-weight: 600;
-      letter-spacing: 0.01em;
-      color: #ffffff;
-      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #0b132b;
+      background-color: #ffd166;
       border: none;
-      border-radius: 14px;
+      border-radius: 999px;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      box-shadow: 0 10px 24px var(--accent-glow);
-      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease;
     }
 
-    #start-ar-btn:hover:not(:disabled) {
-      box-shadow: 0 14px 30px rgba(59, 130, 246, 0.55);
+    #start-btn:active {
+      transform: scale(0.96);
     }
 
-    #start-ar-btn:active:not(:disabled) {
-      transform: scale(0.98);
-    }
-
-    #start-ar-btn:disabled {
-      opacity: 0.7;
-      cursor: wait;
-    }
-
-    #status-msg {
-      margin-top: 16px;
-      min-height: 1.3em;
-      font-size: 0.85rem;
-      line-height: 1.45;
-      color: #93c5fd;
-    }
-
-    #status-msg.error {
-      color: var(--error);
-    }
-
-    .tips {
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid rgba(148, 163, 184, 0.14);
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.76rem;
-      color: #64748b;
-    }
-
-    /* Active AR HUD Overlay */
-    #ar-hud {
+    /* Top Control Bar while scanning */
+    #ar-controls {
       position: fixed;
-      inset: 0;
-      z-index: 50;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 9998;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
       pointer-events: none;
-      display: none;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 18px 16px 24px;
     }
 
-    .hud-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .hud-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .hud-pill {
+    #ar-controls button {
       pointer-events: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 14px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: rgba(11, 19, 43, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 500;
-      color: #f8fafc;
-      background: rgba(15, 23, 42, 0.7);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--gold);
-      box-shadow: 0 0 8px var(--gold);
-      transition: background 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .status-dot.detected {
-      background: var(--success);
-      box-shadow: 0 0 10px var(--success);
-    }
-
-    .hud-btn {
-      pointer-events: auto;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(15, 23, 42, 0.75);
-      color: #f8fafc;
-      font-size: 0.82rem;
-      font-weight: 500;
       cursor: pointer;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(4px);
     }
 
-    .hud-bottom {
-      align-self: center;
-      padding: 10px 18px;
-      border-radius: 14px;
-      font-size: 0.84rem;
-      text-align: center;
-      color: #e2e8f0;
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-    }
-
-    /* Spinner inside button */
-    .spinner {
-      width: 16px;
-      height: 16px;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      border-top-color: #ffffff;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      display: none;
-    }
-
-    .loading .spinner {
-      display: inline-block;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
+    #status-pill {
+      pointer-events: auto;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      color: #ffffff;
+      background: rgba(11, 19, 43, 0.78);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
     }
   </style>
 </head>
 <body>
 
   <!-- Start Screen -->
-  <div id="start-overlay">
-    <div class="math-bg" aria-hidden="true">
-      <span style="top: 10%; left: 12%;">∑</span>
-      <span style="top: 18%; right: 14%; animation-delay: -2s;">π</span>
-      <span style="top: 48%; left: 6%; animation-delay: -4s;">∫</span>
-      <span style="top: 62%; right: 9%; animation-delay: -1s;">∞</span>
-      <span style="bottom: 14%; left: 18%; animation-delay: -3s;">Δ</span>
-      <span style="bottom: 12%; right: 20%; animation-delay: -5s;">λ</span>
-    </div>
+  <div id="start-screen">
+    <h1>Department of Mathematics</h1>
+    <p>Andhra University &bull; National Mathematics Day WebAR Poster. Tap below and point your camera at the poster.</p>
+    <button id="start-btn">Start AR Experience</button>
+  </div>
 
-    <div class="card">
-      <div class="badge">WebAR Experience</div>
-      <div class="icon-ring">∑</div>
-      <h1>Department of Mathematics</h1>
-      <div class="subtitle">Andhra University</div>
-      <p class="description">
-        Allow camera access and point your device at the target poster to play the AR video.
-      </p>
-
-      <button id="start-ar-btn" type="button">
-        <span class="spinner" aria-hidden="true"></span>
-        <span id="btn-text">Start AR Camera</span>
-      </button>
-
-      <div id="status-msg" role="status" aria-live="polite"></div>
-
-      <div class="tips">
-        <span>📷 Camera Required</span>
-        <span>🔒 HTTPS Secure</span>
-        <span>🎬 Video AR</span>
-      </div>
+  <!-- Minimal HUD -->
+  <div id="ar-controls">
+    <div id="status-pill">Point camera at poster</div>
+    <div>
+      <button id="sound-btn">Sound: Off</button>
+      <button id="exit-btn">Exit</button>
     </div>
   </div>
 
-  <!-- Active AR HUD -->
-  <div id="ar-hud">
-    <div class="hud-top">
-      <div class="hud-pill">
-        <span class="status-dot" id="target-dot"></span>
-        <span id="target-status">Scanning for poster...</span>
-      </div>
-      <div class="hud-actions">
-        <button id="mute-btn" class="hud-btn" type="button">Unmute</button>
-        <button id="close-ar-btn" class="hud-btn" type="button">Exit AR</button>
-      </div>
-    </div>
-    <div class="hud-bottom" id="hud-hint">
-      Point your camera steadily at the Department of Mathematics poster.
-    </div>
-  </div>
-
-  <!-- AR Scene -->
+  <!-- A-Frame + MindAR Scene -->
   <a-scene
     id="ar-scene"
-    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no;"
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no; uiLoading: no; uiError: yes;"
     color-space="sRGB"
-    renderer="colorManagement: true, physicallyCorrectLights: true, alpha: true, antialias: true"
+    renderer="colorManagement: true, physicallyCorrectLights: true"
     vr-mode-ui="enabled: false"
-    device-orientation-permission-ui="enabled: false"
-  >
-    <!-- Video Asset -->
-    <a-assets>
+    device-orientation-permission-ui="enabled: false">
+
+    <a-assets timeout="15000">
       <video
         id="ar-video"
-        src="./Vido.com"
+        src="./Video.mp4"
         preload="auto"
         loop
         muted
         playsinline
         webkit-playsinline
-        crossorigin="anonymous"
-      ></video>
+        crossorigin="anonymous">
+      </video>
     </a-assets>
 
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-    <!-- Target 0: Play video directly on the poster -->
-    <a-entity id="ar-target" mindar-image-target="targetIndex: 0">
+    <!-- Target 0 -->
+    <a-entity id="target-0" mindar-image-target="targetIndex: 0">
       <a-video
-        id="ar-video-plane"
+        id="video-plane"
         src="#ar-video"
         position="0 0 0"
-        rotation="0 0 0"
         width="1"
         height="0.5625"
-        visible="false"
-      ></a-video>
+        visible="false">
+      </a-video>
     </a-entity>
   </a-scene>
 
   <script>
-    const startBtn = document.getElementById('start-ar-btn');
-    const btnText = document.getElementById('btn-text');
-    const overlay = document.getElementById('start-overlay');
-    const arHud = document.getElementById('ar-hud');
-    const muteBtn = document.getElementById('mute-btn');
-    const closeArBtn = document.getElementById('close-ar-btn');
-    const statusMsg = document.getElementById('status-msg');
+    const startScreen = document.getElementById('start-screen');
+    const startBtn = document.getElementById('start-btn');
+    const arControls = document.getElementById('ar-controls');
+    const statusPill = document.getElementById('status-pill');
+    const soundBtn = document.getElementById('sound-btn');
+    const exitBtn = document.getElementById('exit-btn');
+
     const sceneEl = document.getElementById('ar-scene');
-    const arTarget = document.getElementById('ar-target');
-    const arVideo = document.getElementById('ar-video');
-    const arVideoPlane = document.getElementById('ar-video-plane');
-    const targetDot = document.getElementById('target-dot');
-    const targetStatus = document.getElementById('target-status');
-    const hudHint = document.getElementById('hud-hint');
+    const videoEl = document.getElementById('ar-video');
+    const videoPlane = document.getElementById('video-plane');
+    const targetEl = document.getElementById('target-0');
 
-    function setStatus(message, isError = false) {
-      statusMsg.textContent = message;
-      statusMsg.classList.toggle('error', isError);
-    }
-
-    function setLoading(isLoading, label = 'Start AR Camera') {
-      startBtn.disabled = isLoading;
-      startBtn.classList.toggle('loading', isLoading);
-      btnText.textContent = label;
-    }
-
-    function waitForSceneLoad() {
-      return new Promise((resolve) => {
-        if (sceneEl.hasLoaded) {
-          resolve();
-        } else {
-          sceneEl.addEventListener('loaded', resolve, { once: true });
-        }
-      });
-    }
-
-    // Automatically match the AR video plane to the video's actual aspect ratio
-    arVideo.addEventListener('loadedmetadata', () => {
-      if (arVideo.videoWidth > 0 && arVideo.videoHeight > 0) {
-        const ratio = arVideo.videoHeight / arVideo.videoWidth;
-        arVideoPlane.setAttribute('width', '1');
-        arVideoPlane.setAttribute('height', ratio.toFixed(4));
+    // Automatically match the plane's aspect ratio to the actual video dimensions
+    function fitVideoAspect() {
+      if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+        const aspect = videoEl.videoHeight / videoEl.videoWidth;
+        const planeWidth = 1;
+        videoPlane.setAttribute('width', planeWidth);
+        videoPlane.setAttribute('height', (planeWidth * aspect).toFixed(4));
       }
-    });
+    }
 
+    videoEl.addEventListener('loadedmetadata', fitVideoAspect);
+
+    // Start AR and unlock mobile video playback on user tap
     startBtn.addEventListener('click', async () => {
-      setLoading(true, 'Requesting Camera...');
-      setStatus('Waiting for browser camera permission...');
+      startBtn.disabled = true;
+      startBtn.textContent = 'Starting Camera...';
 
       try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('Camera API unavailable. Please open this page over HTTPS.');
-        }
+        // Unlock video element for mobile autoplay policies
+        videoEl.muted = true;
+        await videoEl.play().catch(() => {});
+        videoEl.pause();
+        videoEl.currentTime = 0;
 
-        // Directly prompt for camera permission on user gesture
-        const tempStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false
-        });
+        // Start MindAR
+        const mindarSystem = sceneEl.systems['mindar-image-system'];
+        await mindarSystem.start();
 
-        // Release temporary stream so MindAR can attach cleanly
-        tempStream.getTracks().forEach((track) => track.stop());
-
-        setLoading(true, 'Launching AR...');
-        setStatus('Initializing camera feed...');
-
-        // Unlock video playback on iOS/Android under the user gesture
-        arVideo.muted = true;
-        arVideo.load();
-        try {
-          await arVideo.play();
-          arVideo.pause();
-          arVideo.currentTime = 0;
-        } catch (e) {
-          console.warn('Video unlock skipped:', e);
-        }
-
-        await waitForSceneLoad();
-
-        const arSystem = sceneEl.systems['mindar-image-system'];
-        if (!arSystem) {
-          throw new Error('MindAR system failed to initialize.');
-        }
-
-        await arSystem.start();
-
-        // Make page transparent so live video renders cleanly underneath
-        document.body.style.background = 'transparent';
+        startScreen.style.display = 'none';
+        arControls.style.display = 'flex';
         document.documentElement.style.background = 'transparent';
-        overlay.style.opacity = '0';
-        setTimeout(() => {
-          overlay.style.display = 'none';
-          arHud.style.display = 'flex';
-        }, 300);
+        document.body.style.background = 'transparent';
       } catch (err) {
         console.error('AR start error:', err);
-        setLoading(false, 'Start AR Camera');
-
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          setStatus('Camera permission blocked. Enable camera access in browser site settings and tap again.', true);
-        } else if (err.name === 'NotFoundError') {
-          setStatus('No camera found on this device.', true);
-        } else if (err.name === 'NotReadableError') {
-          setStatus('Camera is busy in another app or browser tab.', true);
-        } else {
-          setStatus(`Could not start AR: ${err.message || err.name}`, true);
-        }
+        startBtn.disabled = false;
+        startBtn.textContent = 'Start AR Experience';
+        alert('Could not start AR camera. Make sure camera permissions are allowed and the page is opened over HTTPS.');
       }
     });
 
-    // Toggle audio mute/unmute
-    muteBtn.addEventListener('click', () => {
-      arVideo.muted = !arVideo.muted;
-      muteBtn.textContent = arVideo.muted ? 'Unmute' : 'Mute';
-      if (!arVideo.muted) {
-        arVideo.play().catch((err) => console.warn('Playback blocked:', err));
+    // Target detected
+    targetEl.addEventListener('targetFound', () => {
+      fitVideoAspect();
+      videoPlane.setAttribute('visible', 'true');
+      statusPill.textContent = 'Poster detected';
+      videoEl.play().catch((err) => {
+        console.warn('Playback blocked:', err);
+      });
+    });
+
+    // Target lost
+    targetEl.addEventListener('targetLost', () => {
+      videoPlane.setAttribute('visible', 'false');
+      statusPill.textContent = 'Point camera at poster';
+      videoEl.pause();
+    });
+
+    // Toggle audio
+    soundBtn.addEventListener('click', () => {
+      videoEl.muted = !videoEl.muted;
+      soundBtn.textContent = videoEl.muted ? 'Sound: Off' : 'Sound: On';
+      if (!videoEl.muted && videoPlane.getAttribute('visible')) {
+        videoEl.play().catch(() => {});
       }
     });
 
-    closeArBtn.addEventListener('click', () => {
-      arVideo.pause();
-      arVideo.currentTime = 0;
-      arVideoPlane.setAttribute('visible', 'false');
-
-      const arSystem = sceneEl.systems['mindar-image-system'];
-      if (arSystem && typeof arSystem.stop === 'function') {
-        arSystem.stop();
+    // Exit AR cleanly
+    exitBtn.addEventListener('click', () => {
+      const mindarSystem = sceneEl.systems['mindar-image-system'];
+      if (mindarSystem) {
+        mindarSystem.stop();
       }
-      arHud.style.display = 'none';
-      overlay.style.display = 'flex';
-      overlay.style.opacity = '1';
-      document.body.style.background = '#070b14';
-      document.documentElement.style.background = '#070b14';
-      setLoading(false, 'Start AR Camera');
-      setStatus('');
-    });
-
-    // Live target tracking status updates + video play/pause
-    arTarget.addEventListener('targetFound', () => {
-      targetDot.classList.add('detected');
-      targetStatus.textContent = 'Target Detected';
-      hudHint.textContent = 'Playing AR video. Keep your device steady.';
-      arVideoPlane.setAttribute('visible', 'true');
-      arVideo.play().catch((err) => console.warn('Autoplay failed:', err));
-    });
-
-    arTarget.addEventListener('targetLost', () => {
-      targetDot.classList.remove('detected');
-      targetStatus.textContent = 'Scanning for poster...';
-      hudHint.textContent = 'Point your camera steadily at the Department of Mathematics poster.';
-      arVideoPlane.setAttribute('visible', 'false');
-      arVideo.pause();
-    });
-
-    sceneEl.addEventListener('arError', (event) => {
-      console.error('MindAR error:', event);
-      arVideo.pause();
-      arVideoPlane.setAttribute('visible', 'false');
-      arHud.style.display = 'none';
-      overlay.style.display = 'flex';
-      overlay.style.opacity = '1';
-      document.body.style.background = '#070b14';
-      document.documentElement.style.background = '#070b14';
-      setLoading(false, 'Start AR Camera');
-      setStatus('AR camera error. Make sure targets.mind is in the same folder and camera access is allowed.', true);
+      videoEl.pause();
+      videoEl.currentTime = 0;
+      videoPlane.setAttribute('visible', 'false');
+      arControls.style.display = 'none';
+      startScreen.style.display = 'flex';
+      startBtn.disabled = false;
+      startBtn.textContent = 'Start AR Experience';
+      document.documentElement.style.background = '#0b132b';
+      document.body.style.background = '#0b132b';
     });
   </script>
 </body>
