@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Department of Mathematics - Web AR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Web AR Experience</title>
+
+  <!-- A-Frame & MindAR -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
   <style>
     * {
       margin: 0;
@@ -13,153 +18,88 @@
 
     html, body {
       width: 100%;
-      height: 100%;
+      height: 100dvh;
       overflow: hidden;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #000;
     }
 
-    /* Full-screen building background with no dark overlay */
+    /* Splash Screen with 16:9 Background Fix */
     #splash-screen {
       position: fixed;
-      top: 0;
-      left: 0;
+      inset: 0;
       width: 100%;
-      height: 100%;
-      background: url('./background.png') no-repeat center center;
-      background-size: cover;
-      z-index: 1000;
+      height: 100dvh;
+      background-color: #000;
+      background-image: url('background.png');
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: contain;
       display: flex;
       flex-direction: column;
-      justify-content: flex-end; /* Pushes card to the bottom */
+      justify-content: flex-end;
       align-items: center;
-      padding-bottom: 30px;
-      transition: opacity 0.5s ease-out, visibility 0.5s;
+      padding-bottom: 10dvh;
+      z-index: 1000;
+      transition: opacity 0.4s ease;
+    }
+
+    /* Use cover on landscape screens so it fills edge-to-edge */
+    @media (orientation: landscape) {
+      #splash-screen {
+        background-size: cover;
+      }
     }
 
     #splash-screen.hidden {
       opacity: 0;
-      visibility: hidden;
       pointer-events: none;
     }
 
-    /* Floating elements layer (reduced count) */
-    #floating-layer {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 1001;
-    }
-
-    .floating-item {
-      position: absolute;
-      bottom: -60px;
-      color: rgba(255, 255, 255, 0.85);
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
-      user-select: none;
-      animation: floatUp linear infinite;
-    }
-
-    .floating-eq {
-      font-size: 1.35rem;
+    /* Start Button */
+    #start-btn {
+      padding: 14px 36px;
+      font-size: 1.1rem;
       font-weight: 600;
-      font-family: 'Georgia', serif;
-    }
-
-    .floating-flower {
-      font-size: 1.5rem;
-    }
-
-    @keyframes floatUp {
-      0% {
-        transform: translateY(0) rotate(0deg);
-        opacity: 0;
-      }
-      15% {
-        opacity: 0.85;
-      }
-      85% {
-        opacity: 0.85;
-      }
-      100% {
-        transform: translateY(-110vh) rotate(20deg);
-        opacity: 0;
-      }
-    }
-
-    /* Compact welcome card positioned at the bottom */
-    .card {
-      position: relative;
-      z-index: 1002;
-      background: rgba(11, 19, 43, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      padding: 18px 22px;
-      border-radius: 16px;
-      max-width: 340px;
-      width: 88%;
-      text-align: center;
-      color: #ffffff;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-    }
-
-    .card h1 {
-      font-size: 1.25rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-      letter-spacing: 0.3px;
-    }
-
-    .card p {
-      font-size: 0.88rem;
-      color: rgba(255, 255, 255, 0.85);
-      margin-bottom: 14px;
-    }
-
-    .btn-group {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-    }
-
-    .btn {
-      padding: 9px 18px;
+      color: #fff;
+      background: #2563eb;
       border: none;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      font-weight: 600;
+      border-radius: 999px;
       cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.2s ease;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.45);
+      transition: transform 0.15s ease, background 0.2s ease;
     }
 
-    .btn:active {
+    #start-btn:active {
       transform: scale(0.96);
+      background: #1d4ed8;
     }
 
-    .btn-start {
-      background: #4ea8de;
-      color: #0b132b;
+    /* Scanning Hint Overlay (shows after clicking Start) */
+    #scan-overlay {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 20px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      font-size: 0.9rem;
+      border-radius: 999px;
+      z-index: 500;
+      display: none;
+      pointer-events: none;
+      white-space: nowrap;
     }
 
-    .btn-ar {
-      background: rgba(255, 255, 255, 0.15);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
+    #scan-overlay.visible {
+      display: block;
     }
 
-    /* Placeholder main content after clicking Start */
-    #main-content {
+    /* Keep A-Frame scene full screen behind overlays */
+    a-scene {
       width: 100%;
-      height: 100%;
-      background: url('./background.png') no-repeat center center;
-      background-size: cover;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+      height: 100dvh;
     }
   </style>
 </head>
@@ -167,57 +107,91 @@
 
   <!-- Splash Screen -->
   <div id="splash-screen">
-    <div id="floating-layer"></div>
-
-    <div class="card">
-      <h1>Department of Mathematics</h1>
-      <p>Welcome to the interactive experience</p>
-      <div class="btn-group">
-        <button class="btn btn-start" id="start-btn">Start</button>
-        <button class="btn btn-ar" id="ar-btn">Web AR</button>
-      </div>
-    </div>
+    <button id="start-btn">Start AR</button>
   </div>
 
-  <!-- Main Content -->
-  <div id="main-content"></div>
+  <!-- Scanning Prompt -->
+  <div id="scan-overlay">Point camera at target image</div>
+
+  <!-- MindAR + A-Frame Scene -->
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+  >
+    <a-assets>
+      <video
+        id="ar-video"
+        src="./video.mp4"
+        preload="auto"
+        loop
+        crossorigin="anonymous"
+        playsinline
+        webkit-playsinline
+        muted
+      ></video>
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity mindar-image-target="targetIndex: 0" id="target-entity">
+      <a-video
+        src="#ar-video"
+        width="1"
+        height="0.5625"
+        position="0 0 0"
+      ></a-video>
+    </a-entity>
+  </a-scene>
 
   <script>
-    const floatingLayer = document.getElementById('floating-layer');
+    const startBtn = document.getElementById('start-btn');
+    const splashScreen = document.getElementById('splash-screen');
+    const scanOverlay = document.getElementById('scan-overlay');
+    const sceneEl = document.querySelector('a-scene');
+    const targetEntity = document.getElementById('target-entity');
+    const arVideo = document.getElementById('ar-video');
 
-    // Reduced set: only 3 math equations and 2 flowers
-    const equations = ['e^{iπ} + 1 = 0', '∫ f(x) dx', '∑ 1/n² = π²/6'];
-    const flowers = ['🌸', '🌼'];
+    startBtn.addEventListener('click', () => {
+      // Hide splash screen
+      splashScreen.classList.add('hidden');
+      setTimeout(() => {
+        splashScreen.style.display = 'none';
+      }, 400);
 
-    function spawnItem(text, className, leftPercent, durationSec, delaySec) {
-      const el = document.createElement('span');
-      el.className = `floating-item ${className}`;
-      el.textContent = text;
-      el.style.left = `${leftPercent}%`;
-      el.style.animationDuration = `${durationSec}s`;
-      el.style.animationDelay = `${delaySec}s`;
-      floatingLayer.appendChild(el);
-    }
+      // Show scanning instruction
+      scanOverlay.classList.add('visible');
 
-    // Spawn 3 equations spread out nicely
-    spawnItem(equations[0], 'floating-eq', 12, 16, 0);
-    spawnItem(equations[1], 'floating-eq', 50, 19, 4);
-    spawnItem(equations[2], 'floating-eq', 78, 17, 8);
+      // Unlock video playback on mobile browsers
+      arVideo.play().then(() => {
+        arVideo.pause();
+        arVideo.currentTime = 0;
+        arVideo.muted = false;
+      }).catch(() => {});
 
-    // Spawn 2 flowers
-    spawnItem(flowers[0], 'floating-flower', 28, 18, 2);
-    spawnItem(flowers[1], 'floating-flower', 68, 20, 6);
-
-    // Button actions
-    document.getElementById('start-btn').addEventListener('click', () => {
-      document.getElementById('splash-screen').classList.add('hidden');
+      // Start MindAR camera & tracking
+      const arSystem = sceneEl.systems['mindar-image-system'];
+      if (arSystem) {
+        arSystem.start();
+      }
     });
 
-    document.getElementById('ar-btn').addEventListener('click', () => {
-      // Replace this with your Web AR page/link if separate
-      window.location.href = '#ar';
+    // Play video when target image is detected
+    targetEntity.addEventListener('targetFound', () => {
+      scanOverlay.classList.remove('visible');
+      arVideo.play().catch(() => {});
+    });
+
+    // Pause video when target image is lost
+    targetEntity.addEventListener('targetLost', () => {
+      scanOverlay.classList.add('visible');
+      arVideo.pause();
     });
   </script>
+
 </body>
 </html>
+
 
