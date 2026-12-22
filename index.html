@@ -1,325 +1,223 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mathematics Poster WebAR</title>
-    <!-- A-Frame & MindAR Libraries -->
-    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-    
-    <style>
-      body {
-        margin: 0;
-        overflow: hidden;
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-        background-color: #0b132b;
-      }
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Department of Mathematics - Web AR</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-      /* Splash / Welcome Screen using your photo */
-      #splash-screen {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: linear-gradient(rgba(11, 19, 43, 0.65), rgba(11, 19, 43, 0.85)), 
-                    url('./background.png') no-repeat center center;
-        background-size: cover;
-        z-index: 1000;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        color: #ffffff;
-        text-align: center;
-        padding: 20px;
-        box-sizing: border-box;
-        transition: opacity 0.5s ease-out, visibility 0.5s;
-      }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
 
-      .card {
-        background: rgba(255, 255, 255, 0.12);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        padding: 30px 25px;
-        border-radius: 16px;
-        max-width: 440px;
-        width: 100%;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        box-sizing: border-box;
-      }
+    /* Full-screen building background with no dark overlay */
+    #splash-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: url('./background.png') no-repeat center center;
+      background-size: cover;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end; /* Pushes card to the bottom */
+      align-items: center;
+      padding-bottom: 30px;
+      transition: opacity 0.5s ease-out, visibility 0.5s;
+    }
 
-      .dept-badge {
-        background: #004494;
-        color: #ffd166;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 2px;
-        padding: 6px 14px;
-        border-radius: 20px;
-        display: inline-block;
-        text-transform: uppercase;
-        margin-bottom: 15px;
-        border: 1px solid rgba(255, 209, 102, 0.3);
-      }
+    #splash-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
 
-      h1 {
-        font-size: 22px;
-        margin: 0 0 8px 0;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        line-height: 1.3;
-      }
+    /* Floating elements layer (reduced count) */
+    #floating-layer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1001;
+    }
 
-      h2 {
-        font-size: 14px;
-        color: #e0e6ed;
-        font-weight: 400;
-        margin: 0 0 20px 0;
-      }
+    .floating-item {
+      position: absolute;
+      bottom: -60px;
+      color: rgba(255, 255, 255, 0.85);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      user-select: none;
+      animation: floatUp linear infinite;
+    }
 
-      .instructions {
-        font-size: 13px;
-        color: #d1dbe5;
-        line-height: 1.5;
-        margin-bottom: 25px;
-        background: rgba(0, 0, 0, 0.25);
-        padding: 12px;
-        border-radius: 8px;
-        text-align: left;
-      }
+    .floating-eq {
+      font-size: 1.35rem;
+      font-weight: 600;
+      font-family: 'Georgia', serif;
+    }
 
-      .instruction-item {
-        display: flex;
-        align-items: center;
-        margin-bottom: 8px;
-      }
-      .instruction-item:last-child {
-        margin-bottom: 0;
-      }
+    .floating-flower {
+      font-size: 1.5rem;
+    }
 
-      .bullet {
-        margin-right: 10px;
-        font-size: 16px;
-        color: #00ffd0;
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 0;
       }
-
-      .btn {
-        background: #004494;
-        color: #fff;
-        border: none;
-        padding: 14px 30px;
-        font-size: 16px;
-        font-weight: 600;
-        border-radius: 30px;
-        cursor: pointer;
-        transition: background 0.2s, transform 0.1s;
-        box-shadow: 0 4px 15px rgba(0, 68, 148, 0.4);
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
+      15% {
+        opacity: 0.85;
       }
-
-      .btn:hover {
-        background: #0056b8;
+      85% {
+        opacity: 0.85;
       }
-
-      .btn:active {
-        transform: scale(0.98);
+      100% {
+        transform: translateY(-110vh) rotate(20deg);
+        opacity: 0;
       }
+    }
 
-      /* AR UI Overlay */
-      #ar-overlay {
-        position: fixed;
-        top: 15px;
-        left: 15px;
-        right: 15px;
-        z-index: 99;
-        display: none;
-        pointer-events: none;
-      }
+    /* Compact welcome card positioned at the bottom */
+    .card {
+      position: relative;
+      z-index: 1002;
+      background: rgba(11, 19, 43, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 18px 22px;
+      border-radius: 16px;
+      max-width: 340px;
+      width: 88%;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
 
-      .top-banner {
-        background: rgba(0, 68, 148, 0.85);
-        backdrop-filter: blur(8px);
-        color: #fff;
-        padding: 10px 16px;
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 12px;
-        font-weight: 600;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-        border: 1px solid rgba(255,255,255,0.1);
-      }
+    .card h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: 0.3px;
+    }
 
-      #unmute-btn {
-        position: fixed;
-        bottom: 25px;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 99;
-        padding: 12px 24px;
-        background: #ffd166;
-        color: #0b132b;
-        border: none;
-        border-radius: 30px;
-        font-family: sans-serif;
-        font-size: 14px;
-        font-weight: 700;
-        cursor: pointer;
-        display: none;
-        box-shadow: 0 4px 15px rgba(255, 209, 102, 0.4);
-        gap: 8px;
-        align-items: center;
-      }
+    .card p {
+      font-size: 0.88rem;
+      color: rgba(255, 255, 255, 0.85);
+      margin-bottom: 14px;
+    }
 
-      /* Scanning Reticle / Prompt */
-      #scanning-prompt {
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        color: #fff;
-        background: rgba(0, 0, 0, 0.65);
-        padding: 12px 20px;
-        border-radius: 20px;
-        font-size: 13px;
-        font-weight: 500;
-        z-index: 90;
-        display: none;
-        pointer-events: none;
-        animation: pulse 1.8s infinite;
-      }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
 
-      @keyframes pulse {
-        0% { opacity: 0.7; }
-        50% { opacity: 1; }
-        100% { opacity: 0.7; }
-      }
-    </style>
-  </head>
-  <body>
+    .btn {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
 
-    <!-- Entrance Welcome / Splash Screen -->
-    <div id="splash-screen">
-      <div class="card">
-        <div class="dept-badge">Mathematics • Statistics • Applied Mathematics</div>
-        <h1>Department WebAR</h1>
-        <h2>Interactive Poster Presentation</h2>
-        
-        <div class="instructions">
-          <div class="instruction-item">
-            <span class="bullet">📷</span>
-            <span>Allow camera access when prompted</span>
-          </div>
-          <div class="instruction-item">
-            <span class="bullet">🎯</span>
-            <span>Point your camera at the mathematics poster</span>
-          </div>
-          <div class="instruction-item">
-            <span class="bullet">🔊</span>
-            <span>The presentation video will play instantly</span>
-          </div>
-        </div>
+    .btn:active {
+      transform: scale(0.96);
+    }
 
-        <button class="btn" id="start-btn">
-          <span>Start AR Scanner</span> →
-        </button>
+    .btn-start {
+      background: #4ea8de;
+      color: #0b132b;
+    }
+
+    .btn-ar {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    /* Placeholder main content after clicking Start */
+    #main-content {
+      width: 100%;
+      height: 100%;
+      background: url('./background.png') no-repeat center center;
+      background-size: cover;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash-screen">
+    <div id="floating-layer"></div>
+
+    <div class="card">
+      <h1>Department of Mathematics</h1>
+      <p>Welcome to the interactive experience</p>
+      <div class="btn-group">
+        <button class="btn btn-start" id="start-btn">Start</button>
+        <button class="btn btn-ar" id="ar-btn">Web AR</button>
       </div>
     </div>
+  </div>
 
-    <!-- Scanning Overlay -->
-    <div id="ar-overlay">
-      <div class="top-banner">
-        <span>📍 MATHEMATICS • STATISTICS • APPLIED MATHEMATICS</span>
-      </div>
-    </div>
+  <!-- Main Content -->
+  <div id="main-content"></div>
 
-    <div id="scanning-prompt">Aim camera at the poster...</div>
+  <script>
+    const floatingLayer = document.getElementById('floating-layer');
 
-    <!-- Audio Unmute Button -->
-    <button id="unmute-btn">🔊 Tap to Unmute Video</button>
+    // Reduced set: only 3 math equations and 2 flowers
+    const equations = ['e^{iπ} + 1 = 0', '∫ f(x) dx', '∑ 1/n² = π²/6'];
+    const flowers = ['🌸', '🌼'];
 
-    <!-- AR Scene (autoStart: false so it waits until button is pressed) -->
-    <a-scene
-      mindar-image="imageTargetSrc: ./targets.mind; autoStart: false;"
-      color-space="sRGB"
-      renderer="colorManagement: true, physicallyCorrectLights"
-      vr-mode-ui="enabled: false"
-      device-orientation-permission-ui="enabled: false"
-    >
-      <a-assets>
-        <video
-          id="posterVideo"
-          src="./video.mp4"
-          preload="auto"
-          loop
-          muted
-          playsinline
-          webkit-playsinline
-          crossorigin="anonymous"
-        ></video>
-      </a-assets>
+    function spawnItem(text, className, leftPercent, durationSec, delaySec) {
+      const el = document.createElement('span');
+      el.className = `floating-item ${className}`;
+      el.textContent = text;
+      el.style.left = `${leftPercent}%`;
+      el.style.animationDuration = `${durationSec}s`;
+      el.style.animationDelay = `${delaySec}s`;
+      floatingLayer.appendChild(el);
+    }
 
-      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    // Spawn 3 equations spread out nicely
+    spawnItem(equations[0], 'floating-eq', 12, 16, 0);
+    spawnItem(equations[1], 'floating-eq', 50, 19, 4);
+    spawnItem(equations[2], 'floating-eq', 78, 17, 8);
 
-      <a-entity id="target" mindar-image-target="targetIndex: 0">
-        <a-video
-          src="#posterVideo"
-          position="0 0 0"
-          width="1"
-          height="0.75"
-        ></a-video>
-      </a-entity>
-    </a-scene>
+    // Spawn 2 flowers
+    spawnItem(flowers[0], 'floating-flower', 28, 18, 2);
+    spawnItem(flowers[1], 'floating-flower', 68, 20, 6);
 
-    <script>
-      const splashScreen = document.querySelector("#splash-screen");
-      const startBtn = document.querySelector("#start-btn");
-      const arOverlay = document.querySelector("#ar-overlay");
-      const scanningPrompt = document.querySelector("#scanning-prompt");
-      const target = document.querySelector("#target");
-      const video = document.querySelector("#posterVideo");
-      const unmuteBtn = document.querySelector("#unmute-btn");
-      const sceneEl = document.querySelector("a-scene");
+    // Button actions
+    document.getElementById('start-btn').addEventListener('click', () => {
+      document.getElementById('splash-screen').classList.add('hidden');
+    });
 
-      // Start the AR experience on click
-      startBtn.addEventListener("click", () => {
-        splashScreen.style.opacity = "0";
-        setTimeout(() => {
-          splashScreen.style.display = "none";
-          arOverlay.style.display = "block";
-          scanningPrompt.style.display = "block";
-          
-          // Initialize MindAR camera system
-          sceneEl.systems["mindar-image-system"].start();
-        }, 500);
-      });
-
-      target.addEventListener("targetFound", () => {
-        scanningPrompt.style.display = "none";
-        video.play();
-        if (video.muted) {
-          unmuteBtn.style.display = "flex";
-        }
-      });
-
-      target.addEventListener("targetLost", () => {
-        video.pause();
-        scanningPrompt.style.display = "block";
-        unmuteBtn.style.display = "none";
-      });
-
-      unmuteBtn.addEventListener("click", () => {
-        video.muted = false;
-        video.play();
-        unmuteBtn.style.display = "none";
-      });
-    </script>
-  </body>
+    document.getElementById('ar-btn').addEventListener('click', () => {
+      // Replace this with your Web AR page/link if separate
+      window.location.href = '#ar';
+    });
+  </script>
+</body>
 </html>
+
