@@ -52,7 +52,8 @@
       background-color: transparent !important;
     }
 
-    video {
+    /* IMPORTANT: Only apply fullscreen positioning to MindAR's camera video, not the AR asset video */
+    body > video {
       position: fixed !important;
       top: 0 !important;
       left: 0 !important;
@@ -258,6 +259,12 @@
       gap: 10px;
     }
 
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .hud-pill {
       pointer-events: auto;
       display: inline-flex;
@@ -288,7 +295,7 @@
       box-shadow: 0 0 10px var(--success);
     }
 
-    #close-ar-btn {
+    .hud-btn {
       pointer-events: auto;
       padding: 8px 14px;
       border-radius: 999px;
@@ -299,6 +306,7 @@
       font-weight: 500;
       cursor: pointer;
       backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
 
     .hud-bottom {
@@ -352,7 +360,7 @@
       <h1>Department of Mathematics</h1>
       <div class="subtitle">Andhra University</div>
       <p class="description">
-        Allow camera access and point your device at the target poster to launch the interactive 3D mathematical experience.
+        Allow camera access and point your device at the target poster to play the AR video.
       </p>
 
       <button id="start-ar-btn" type="button">
@@ -365,7 +373,7 @@
       <div class="tips">
         <span>📷 Camera Required</span>
         <span>🔒 HTTPS Secure</span>
-        <span>✨ Marker Tracking</span>
+        <span>🎬 Video AR</span>
       </div>
     </div>
   </div>
@@ -377,7 +385,10 @@
         <span class="status-dot" id="target-dot"></span>
         <span id="target-status">Scanning for poster...</span>
       </div>
-      <button id="close-ar-btn" type="button">Exit AR</button>
+      <div class="hud-actions">
+        <button id="mute-btn" class="hud-btn" type="button">Unmute</button>
+        <button id="close-ar-btn" class="hud-btn" type="button">Exit AR</button>
+      </div>
     </div>
     <div class="hud-bottom" id="hud-hint">
       Point your camera steadily at the Department of Mathematics poster.
@@ -393,23 +404,33 @@
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false"
   >
+    <!-- Video Asset -->
+    <a-assets>
+      <!-- Make sure video.mp4 matches your exact filename in GitHub -->
+      <video
+        id="ar-video"
+        src="./video.mp4"
+        preload="auto"
+        loop
+        muted
+        playsinline
+        webkit-playsinline
+        crossorigin="anonymous"
+      ></video>
+    </a-assets>
+
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-    <!-- Target 0: Displayed when the poster is detected -->
+    <!-- Target 0: Play video directly on the poster -->
     <a-entity id="ar-target" mindar-image-target="targetIndex: 0">
-      <a-box
-        position="0 0.25 0"
-        scale="0.38 0.38 0.38"
-        color="#3b82f6"
-        animation="property: rotation; to: 0 360 0; loop: true; dur: 4500; easing: linear"
-      ></a-box>
-      <a-text
-        value="Dept. of Mathematics"
-        align="center"
-        position="0 0.65 0"
-        scale="0.72 0.72 0.72"
-        color="#ffffff"
-      ></a-text>
+      <!-- Adjust width/height to match your video ratio (1 x 0.5625 is 16:9 landscape; swap to 0.5625 x 1 for portrait) -->
+      <a-video
+        src="#ar-video"
+        position="0 0 0"
+        rotation="0 0 0"
+        width="1"
+        height="0.5625"
+      ></a-video>
     </a-entity>
   </a-scene>
 
@@ -418,10 +439,12 @@
     const btnText = document.getElementById('btn-text');
     const overlay = document.getElementById('start-overlay');
     const arHud = document.getElementById('ar-hud');
+    const muteBtn = document.getElementById('mute-btn');
     const closeArBtn = document.getElementById('close-ar-btn');
     const statusMsg = document.getElementById('status-msg');
     const sceneEl = document.getElementById('ar-scene');
     const arTarget = document.getElementById('ar-target');
+    const arVideo = document.getElementById('ar-video');
     const targetDot = document.getElementById('target-dot');
     const targetStatus = document.getElementById('target-status');
     const hudHint = document.getElementById('hud-hint');
@@ -468,6 +491,9 @@
         setLoading(true, 'Launching AR...');
         setStatus('Initializing camera feed...');
 
+        // Warm up video element on user gesture for smooth mobile playback
+        arVideo.load();
+
         await waitForSceneLoad();
 
         const arSystem = sceneEl.systems['mindar-image-system'];
@@ -501,7 +527,19 @@
       }
     });
 
+    // Toggle audio mute/unmute
+    muteBtn.addEventListener('click', () => {
+      arVideo.muted = !arVideo.muted;
+      muteBtn.textContent = arVideo.muted ? 'Unmute' : 'Mute';
+      if (!arVideo.muted) {
+        arVideo.play().catch((err) => console.warn('Playback blocked:', err));
+      }
+    });
+
     closeArBtn.addEventListener('click', () => {
+      arVideo.pause();
+      arVideo.currentTime = 0;
+
       const arSystem = sceneEl.systems['mindar-image-system'];
       if (arSystem && typeof arSystem.stop === 'function') {
         arSystem.stop();
@@ -514,21 +552,24 @@
       setStatus('');
     });
 
-    // Live target tracking status updates
+    // Live target tracking status updates + video play/pause
     arTarget.addEventListener('targetFound', () => {
       targetDot.classList.add('detected');
       targetStatus.textContent = 'Target Detected';
-      hudHint.textContent = 'Keep your device steady to view the 3D AR model.';
+      hudHint.textContent = 'Playing AR video. Keep your device steady.';
+      arVideo.play().catch((err) => console.warn('Autoplay failed:', err));
     });
 
     arTarget.addEventListener('targetLost', () => {
       targetDot.classList.remove('detected');
       targetStatus.textContent = 'Scanning for poster...';
       hudHint.textContent = 'Point your camera steadily at the Department of Mathematics poster.';
+      arVideo.pause();
     });
 
     sceneEl.addEventListener('arError', (event) => {
       console.error('MindAR error:', event);
+      arVideo.pause();
       arHud.style.display = 'none';
       overlay.style.display = 'flex';
       overlay.style.opacity = '1';
