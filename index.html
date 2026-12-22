@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mathematics Poster WebAR</title>
+    <!-- A-Frame & MindAR Libraries -->
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        background-color: #0b132b;
+      }
+
+      /* Splash / Welcome Screen using your photo */
+      #splash-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(rgba(11, 19, 43, 0.65), rgba(11, 19, 43, 0.85)), 
+                    url('./background.png') no-repeat center center;
+        background-size: cover;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        color: #ffffff;
+        text-align: center;
+        padding: 20px;
+        box-sizing: border-box;
+        transition: opacity 0.5s ease-out, visibility 0.5s;
+      }
+
+      .card {
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        padding: 30px 25px;
+        border-radius: 16px;
+        max-width: 440px;
+        width: 100%;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-sizing: border-box;
+      }
+
+      .dept-badge {
+        background: #004494;
+        color: #ffd166;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        display: inline-block;
+        text-transform: uppercase;
+        margin-bottom: 15px;
+        border: 1px solid rgba(255, 209, 102, 0.3);
+      }
+
+      h1 {
+        font-size: 22px;
+        margin: 0 0 8px 0;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        line-height: 1.3;
+      }
+
+      h2 {
+        font-size: 14px;
+        color: #e0e6ed;
+        font-weight: 400;
+        margin: 0 0 20px 0;
+      }
+
+      .instructions {
+        font-size: 13px;
+        color: #d1dbe5;
+        line-height: 1.5;
+        margin-bottom: 25px;
+        background: rgba(0, 0, 0, 0.25);
+        padding: 12px;
+        border-radius: 8px;
+        text-align: left;
+      }
+
+      .instruction-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .instruction-item:last-child {
+        margin-bottom: 0;
+      }
+
+      .bullet {
+        margin-right: 10px;
+        font-size: 16px;
+        color: #00ffd0;
+      }
+
+      .btn {
+        background: #004494;
+        color: #fff;
+        border: none;
+        padding: 14px 30px;
+        font-size: 16px;
+        font-weight: 600;
+        border-radius: 30px;
+        cursor: pointer;
+        transition: background 0.2s, transform 0.1s;
+        box-shadow: 0 4px 15px rgba(0, 68, 148, 0.4);
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+
+      .btn:hover {
+        background: #0056b8;
+      }
+
+      .btn:active {
+        transform: scale(0.98);
+      }
+
+      /* AR UI Overlay */
+      #ar-overlay {
+        position: fixed;
+        top: 15px;
+        left: 15px;
+        right: 15px;
+        z-index: 99;
+        display: none;
+        pointer-events: none;
+      }
+
+      .top-banner {
+        background: rgba(0, 68, 148, 0.85);
+        backdrop-filter: blur(8px);
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        border: 1px solid rgba(255,255,255,0.1);
+      }
+
+      #unmute-btn {
+        position: fixed;
+        bottom: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 99;
+        padding: 12px 24px;
+        background: #ffd166;
+        color: #0b132b;
+        border: none;
+        border-radius: 30px;
+        font-family: sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        display: none;
+        box-shadow: 0 4px 15px rgba(255, 209, 102, 0.4);
+        gap: 8px;
+        align-items: center;
+      }
+
+      /* Scanning Reticle / Prompt */
+      #scanning-prompt {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #fff;
+        background: rgba(0, 0, 0, 0.65);
+        padding: 12px 20px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 500;
+        z-index: 90;
+        display: none;
+        pointer-events: none;
+        animation: pulse 1.8s infinite;
+      }
+
+      @keyframes pulse {
+        0% { opacity: 0.7; }
+        50% { opacity: 1; }
+        100% { opacity: 0.7; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- Entrance Welcome / Splash Screen -->
+    <div id="splash-screen">
+      <div class="card">
+        <div class="dept-badge">Mathematics • Statistics • Applied Mathematics</div>
+        <h1>Department WebAR</h1>
+        <h2>Interactive Poster Presentation</h2>
+        
+        <div class="instructions">
+          <div class="instruction-item">
+            <span class="bullet">📷</span>
+            <span>Allow camera access when prompted</span>
+          </div>
+          <div class="instruction-item">
+            <span class="bullet">🎯</span>
+            <span>Point your camera at the mathematics poster</span>
+          </div>
+          <div class="instruction-item">
+            <span class="bullet">🔊</span>
+            <span>The presentation video will play instantly</span>
+          </div>
+        </div>
+
+        <button class="btn" id="start-btn">
+          <span>Start AR Scanner</span> →
+        </button>
+      </div>
+    </div>
+
+    <!-- Scanning Overlay -->
+    <div id="ar-overlay">
+      <div class="top-banner">
+        <span>📍 MATHEMATICS • STATISTICS • APPLIED MATHEMATICS</span>
+      </div>
+    </div>
+
+    <div id="scanning-prompt">Aim camera at the poster...</div>
+
+    <!-- Audio Unmute Button -->
+    <button id="unmute-btn">🔊 Tap to Unmute Video</button>
+
+    <!-- AR Scene (autoStart: false so it waits until button is pressed) -->
+    <a-scene
+      mindar-image="imageTargetSrc: ./targets.mind; autoStart: false;"
+      color-space="sRGB"
+      renderer="colorManagement: true, physicallyCorrectLights"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+    >
+      <a-assets>
+        <video
+          id="posterVideo"
+          src="./video.mp4"
+          preload="auto"
+          loop
+          muted
+          playsinline
+          webkit-playsinline
+          crossorigin="anonymous"
+        ></video>
+      </a-assets>
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      <a-entity id="target" mindar-image-target="targetIndex: 0">
+        <a-video
+          src="#posterVideo"
+          position="0 0 0"
+          width="1"
+          height="0.75"
+        ></a-video>
+      </a-entity>
+    </a-scene>
+
+    <script>
+      const splashScreen = document.querySelector("#splash-screen");
+      const startBtn = document.querySelector("#start-btn");
+      const arOverlay = document.querySelector("#ar-overlay");
+      const scanningPrompt = document.querySelector("#scanning-prompt");
+      const target = document.querySelector("#target");
+      const video = document.querySelector("#posterVideo");
+      const unmuteBtn = document.querySelector("#unmute-btn");
+      const sceneEl = document.querySelector("a-scene");
+
+      // Start the AR experience on click
+      startBtn.addEventListener("click", () => {
+        splashScreen.style.opacity = "0";
+        setTimeout(() => {
+          splashScreen.style.display = "none";
+          arOverlay.style.display = "block";
+          scanningPrompt.style.display = "block";
+          
+          // Initialize MindAR camera system
+          sceneEl.systems["mindar-image-system"].start();
+        }, 500);
+      });
+
+      target.addEventListener("targetFound", () => {
+        scanningPrompt.style.display = "none";
+        video.play();
+        if (video.muted) {
+          unmuteBtn.style.display = "flex";
+        }
+      });
+
+      target.addEventListener("targetLost", () => {
+        video.pause();
+        scanningPrompt.style.display = "block";
+        unmuteBtn.style.display = "none";
+      });
+
+      unmuteBtn.addEventListener("click", () => {
+        video.muted = false;
+        video.play();
+        unmuteBtn.style.display = "none";
+      });
+    </script>
+  </body>
+</html>
